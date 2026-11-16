@@ -1,0 +1,68 @@
+<!doctype html>
+<!--
+  Mail helper for the Family Hub page (FAMILY\DASHBOARD\index.html), 2026-11-16.
+  Why it exists: the Hub page is viewed through OneDrive's web viewer, which passes https links but silently drops mailto: links.
+  So the Hub's email buttons link HERE (an ordinary https page) and this page opens the phone's mail app.
+  PRIVACY: this page is public, so it holds NO personal data. The address, subject and body travel in the URL's #fragment,
+  which browsers never send to the server: GitHub only sees that the page was loaded. No scripts or files from anywhere else,
+  no analytics, no storage.
+  Link format:  https://<host>/#to=<address>&s=<subject>&b=<body>   (each value encodeURIComponent'd)
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Open email</title>
+<style>
+  :root { --ink:#1f2328; --muted:#6b6f76; --acc:#2f6f5e; --soft:#e2efe9; --paper:#ffffff; --canvas:#ece8df; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e8e6e1; --muted:#a3a7ad; --acc:#5fb39b; --soft:#23362f; --paper:#1d2023; --canvas:#141618; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--canvas); color:var(--ink); font:16px/1.5 -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:20px 16px 40px; }
+  .card { background:var(--paper); border-radius:14px; padding:20px; }
+  h1 { font:700 24px/1.2 Georgia, serif; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 16px; }
+  .btn { display:block; width:100%; text-align:center; text-decoration:none; border:0; cursor:pointer; font-family:inherit; font-weight:700; font-size:18px; line-height:1.2;
+         padding:16px; border-radius:12px; margin-top:10px; background:var(--acc); color:#fff; }
+  .btn.alt { background:transparent; color:var(--acc); border:2px solid var(--acc); padding:14px; font-size:16px; }
+  .row { display:flex; gap:8px; } .row .btn { flex:1; }
+  .label { font-weight:700; font-size:11px; line-height:1; letter-spacing:1.8px; text-transform:uppercase; color:var(--acc); margin:22px 0 6px; }
+  textarea { width:100%; min-height:220px; font:14px/1.45 ui-monospace, Menlo, Consolas, monospace; color:var(--ink); background:var(--canvas);
+             border:1px solid var(--soft); border-radius:10px; padding:10px; }
+  .to { font-weight:700; word-break:break-all; }
+  .note { color:var(--muted); font-size:13px; margin-top:14px; }
+  .err { color:#b3261e; font-weight:600; }
+</style></head>
+<body><main><div class="card">
+  <h1 id="h">Opening your email&hellip;</h1>
+  <p class="sub" id="sub">If your mail app didn't open by itself, tap the big button.</p>
+  <a class="btn" id="mail" href="#">Open in Mail app</a>
+  <div class="row"><a class="btn alt" id="outlook" href="#">Outlook app</a><a class="btn alt" id="gmail" href="#">Gmail app</a></div>
+  <div class="label">To</div><div class="to" id="to"></div>
+  <div class="label">Subject</div><div id="subj"></div>
+  <div class="label">Message (you can also copy it)</div>
+  <textarea id="body" readonly></textarea>
+  <button class="btn alt" id="copy" type="button">Copy the message</button>
+  <p class="note">Nothing here is saved or sent anywhere. This page only hands the text to your own email app.</p>
+</div></main>
+<script>
+(function () {
+  var p = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  var to = p.get('to') || '', s = p.get('s') || '', b = p.get('b') || '';
+  var okTo = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(to);
+  var $ = function (id) { return document.getElementById(id); };
+  if (!okTo) { $('h').textContent = 'This link is missing its email address'; $('h').className = 'err'; $('sub').textContent = 'Go back to the Hub page and tap the button again.'; return; }
+  var e = encodeURIComponent;
+  var mailto = 'mailto:' + to + '?subject=' + e(s) + '&body=' + e(b);
+  $('mail').href = mailto;
+  $('outlook').href = 'ms-outlook://compose?to=' + e(to) + '&subject=' + e(s) + '&body=' + e(b);
+  $('gmail').href = 'googlegmail:///co?to=' + e(to) + '&subject=' + e(s) + '&body=' + e(b);
+  $('to').textContent = to; $('subj').textContent = s || '(none)'; $('body').value = b;
+  document.title = s ? 'Email: ' + s : 'Open email';
+  $('copy').onclick = function () {
+    var btn = this, done = function () { btn.textContent = 'Copied. Paste it into your email'; setTimeout(function () { btn.textContent = 'Copy the message'; }, 3000); };
+    var fb = function () { var t = $('body'); t.removeAttribute('readonly'); t.focus(); t.select(); t.setSelectionRange(0, 1e6); try { document.execCommand('copy'); done(); } catch (x) {} t.setAttribute('readonly', ''); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b).then(done, fb); else fb();
+  };
+  // Try to open the mail app straight away (works in most browsers; if the phone blocks it, the button above always works).
+  setTimeout(function () { location.href = mailto; }, 250);
+})();
+</script>
+</body></html>
