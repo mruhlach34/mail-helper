@@ -48,6 +48,23 @@
   var to = p.get('to') || '', s = p.get('s') || '', b = p.get('b') || '';
   var okTo = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(to);
   var $ = function (id) { return document.getElementById(id); };
+  // TEXT MODE (#t=1&b=...&n=phone): a text message to copy, or open in Messages. Nothing opens by itself. (2026-11-18)
+  if (p.get('t') === '1') {
+    var n = (p.get('n') || '').replace(/[^0-9+]/g, '');
+    document.title = 'Text ready to send';
+    $('h').textContent = 'Text ready to send'; $('sub').textContent = 'Copy it, or open Messages with it typed in.';
+    $('mail').textContent = 'Copy the text'; $('mail').href = '#'; $('mail').onclick = function (ev) { ev.preventDefault(); $('copy').onclick.call($('copy')); };
+    $('outlook').textContent = 'Open in Messages'; $('outlook').href = 'sms:' + n + '&body=' + encodeURIComponent(b); $('gmail').style.display = 'none';
+    $('to').parentNode.removeChild($('to').previousElementSibling); $('to').style.display = 'none';
+    $('subj').previousElementSibling.style.display = 'none'; $('subj').style.display = 'none';
+    $('body').value = b; document.querySelector('.note').textContent = 'Nothing here is saved or sent anywhere. The text rides in the link itself.';
+    $('copy').onclick = function () {
+      var btn = this, done = function () { btn.textContent = 'Copied. Paste it into Messages'; $('mail').textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy the message'; $('mail').textContent = 'Copy the text'; }, 3000); };
+      var fb = function () { var t = $('body'); t.removeAttribute('readonly'); t.focus(); t.select(); t.setSelectionRange(0, 1e6); try { document.execCommand('copy'); done(); } catch (x) {} t.setAttribute('readonly', ''); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b).then(done, fb); else fb();
+    };
+    return;
+  }
   if (!okTo) { $('h').textContent = 'This link is missing its email address'; $('h').className = 'err'; $('sub').textContent = 'Go back to the Hub page and tap the button again.'; return; }
   var e = encodeURIComponent;
   var mailto = 'mailto:' + to + '?subject=' + e(s) + '&body=' + e(b);
