@@ -52,16 +52,23 @@
   if (p.get('t') === '1') {
     var n = (p.get('n') || '').replace(/[^0-9+]/g, '');
     document.title = 'Text ready to send';
-    $('h').textContent = 'Text ready to send'; $('sub').textContent = 'Copy it, or open Messages with it typed in.';
-    $('mail').textContent = 'Copy the text'; $('mail').href = '#'; $('mail').onclick = function (ev) { ev.preventDefault(); $('copy').onclick.call($('copy')); };
-    $('outlook').textContent = 'Open in Messages'; $('outlook').href = 'sms:' + n + '&body=' + encodeURIComponent(b); $('gmail').style.display = 'none';
+    // 2026-12-07 (Mitchell: the Copy button "isn't working" on the phone): the main button now opens Messages with the text already
+    // typed in, so nothing has to be copied. Copy stays as a second button and says plainly when the phone refused it (before, the
+    // fallback said "Copied" even when nothing was copied), then selects the text for press-and-hold > Copy.
+    $('h').textContent = 'Text ready to send'; $('sub').textContent = 'Tap Open in Messages: the text is already typed in. Check it, then send.';
+    var smsHref = 'sms:' + n + '&body=' + encodeURIComponent(b);
+    $('mail').textContent = 'Open in Messages'; $('mail').href = smsHref; $('mail').onclick = null;
+    $('outlook').style.display = 'none'; $('gmail').style.display = 'none';
     $('to').parentNode.removeChild($('to').previousElementSibling); $('to').style.display = 'none';
     $('subj').previousElementSibling.style.display = 'none'; $('subj').style.display = 'none';
-    $('body').value = b; document.querySelector('.note').textContent = 'Nothing here is saved or sent anywhere. The text rides in the link itself.';
+    $('body').value = b; $('copy').textContent = 'Copy the text instead';
+    document.querySelector('.note').textContent = 'Nothing here is saved or sent anywhere. The text rides in the link itself.';
+    var selectAll = function () { var t = $('body'); t.removeAttribute('readonly'); t.focus(); t.setSelectionRange(0, t.value.length); t.setAttribute('readonly', ''); };
     $('copy').onclick = function () {
-      var btn = this, done = function () { btn.textContent = 'Copied. Paste it into Messages'; $('mail').textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy the message'; $('mail').textContent = 'Copy the text'; }, 3000); };
-      var fb = function () { var t = $('body'); t.removeAttribute('readonly'); t.focus(); t.select(); t.setSelectionRange(0, 1e6); try { document.execCommand('copy'); done(); } catch (x) {} t.setAttribute('readonly', ''); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b).then(done, fb); else fb();
+      var btn = this, done = function () { btn.textContent = 'Copied. Paste it into Messages'; setTimeout(function () { btn.textContent = 'Copy the text instead'; }, 4000); };
+      var manual = function () { selectAll(); btn.textContent = 'This phone blocked copying: press and hold the text, then Copy'; };
+      var fb = function () { var ok = false; try { selectAll(); var t = $('body'); t.removeAttribute('readonly'); ok = document.execCommand('copy'); t.setAttribute('readonly', ''); } catch (x) { ok = false; } if (ok) done(); else manual(); };
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) navigator.clipboard.writeText(b).then(done, fb); else fb();
     };
     return;
   }
